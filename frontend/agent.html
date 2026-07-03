@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LastMile — Agent Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <h2>Last<span>Mile</span></h2>
+            <p>Agent Portal</p>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li><a href="#" class="active" onclick="showSection('dashboard')"><span class="nav-icon">📊</span> Dashboard</a></li>
+                <li><a href="#" onclick="showSection('myDeliveries')"><span class="nav-icon">🚴</span> My Deliveries</a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-avatar" id="sidebarAvatar">A</div>
+                <div class="sidebar-user-info">
+                    <strong id="sidebarName">Agent</strong>
+                    <span id="sidebarRole">agent</span>
+                </div>
+            </div>
+            <button class="btn btn-outline btn-full btn-sm" onclick="handleLogout()">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main-content">
+        <header class="topbar">
+            <span class="topbar-title" id="topbarTitle">Dashboard</span>
+            <div class="topbar-actions">
+                <button class="btn btn-outline btn-sm" onclick="loadDashboard()">↻ Refresh</button>
+            </div>
+        </header>
+
+        <main class="page-content">
+
+            <!-- ── Dashboard ── -->
+            <section id="sec-dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-icon yellow">📋</div><div class="stat-info"><strong id="st-assigned">—</strong><span>Assigned</span></div></div>
+                    <div class="stat-card"><div class="stat-icon blue">🚚</div><div class="stat-info"><strong id="st-active">—</strong><span>In Progress</span></div></div>
+                    <div class="stat-card"><div class="stat-icon green">✅</div><div class="stat-info"><strong id="st-delivered">—</strong><span>Delivered Today</span></div></div>
+                    <div class="stat-card"><div class="stat-icon red">❌</div><div class="stat-info"><strong id="st-failed">—</strong><span>Failed</span></div></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2>Pending Deliveries</h2></div>
+                    <div id="pendingTable"><div class="spinner"></div></div>
+                </div>
+            </section>
+
+            <!-- ── My Deliveries ── -->
+            <section id="sec-myDeliveries" style="display:none">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>All My Deliveries</h2>
+                        <button class="btn btn-outline btn-sm" onclick="loadAllDeliveries()">↻ Refresh</button>
+                    </div>
+                    <div id="allDeliveriesTable"><div class="spinner"></div></div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal-backdrop" id="statusModal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModal('statusModal')">×</button>
+        <div class="modal-title">Update Delivery Status</div>
+        <div class="alert" id="statusAlert"></div>
+        <div style="margin-bottom:12px;padding:12px;background:var(--bg);border-radius:var(--radius);">
+            <div style="font-size:12px;color:var(--text-muted)">Order</div>
+            <strong id="modalOrderId"></strong>
+        </div>
+        <div class="form-group">
+            <label>New Status</label>
+            <select id="newStatus">
+                <option value="Picked Up">Picked Up</option>
+                <option value="In Transit">In Transit</option>
+                <option value="Out for Delivery">Out for Delivery</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Failed">Failed</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Note (optional)</label>
+            <input type="text" id="statusNote" placeholder="e.g. Customer not available">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="submitStatusUpdate()">Update Status</button>
+        <input type="hidden" id="statusOrderId">
+    </div>
+</div>
+
+<!-- Timeline Modal -->
+<div class="modal-backdrop" id="timelineModal">
+    <div class="modal" style="max-width:560px">
+        <button class="modal-close" onclick="closeModal('timelineModal')">×</button>
+        <div class="modal-title">Order Timeline</div>
+        <div id="timelineContent"></div>
+    </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+let currentUser = null;
+let allOrders = [];
+
+(async () => {
+    currentUser = await requireAuth(['agent']);
+    if (!currentUser) return;
+    populateSidebar(currentUser);
+    loadDashboard();
+})();
+
+const sections = ['dashboard', 'myDeliveries'];
+function showSection(name) {
+    sections.forEach(s => document.getElementById('sec-' + s).style.display = s === name ? '' : 'none');
+    const titles = { dashboard: 'Dashboard', myDeliveries: 'My Deliveries' };
+    document.getElementById('topbarTitle').textContent = titles[name];
+    document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+    if (name === 'myDeliveries') loadAllDeliveries();
+}
+
+async function loadDashboard() {
+    const { ok, data } = await Orders.agentOrders();
+    if (!ok) return;
+    allOrders = data.orders || [];
+
+    const today = new Date().toDateString();
+    document.getElementById('st-assigned').textContent  = allOrders.filter(o => o.status === 'Assigned').length;
+    document.getElementById('st-active').textContent    = allOrders.filter(o => ['Picked Up','In Transit','Out for Delivery'].includes(o.status)).length;
+    document.getElementById('st-delivered').textContent = allOrders.filter(o => o.status === 'Delivered' && new Date(o.updatedAt).toDateString() === today).length;
+    document.getElementById('st-failed').textContent    = allOrders.filter(o => o.status === 'Failed').length;
+
+    const pending = allOrders.filter(o => !['Delivered','Failed','Rescheduled'].includes(o.status));
+    renderDeliveriesTable(pending, 'pendingTable');
+}
+
+async function loadAllDeliveries() {
+    document.getElementById('allDeliveriesTable').innerHTML = '<div class="spinner"></div>';
+    const { ok, data } = await Orders.agentOrders();
+    if (!ok) { document.getElementById('allDeliveriesTable').innerHTML = '<p style="color:var(--danger);padding:16px">Failed to load</p>'; return; }
+    renderDeliveriesTable(data.orders || [], 'allDeliveriesTable');
+}
+
+function renderDeliveriesTable(orders, targetId) {
+    const el = document.getElementById(targetId);
+    if (!orders.length) {
+        el.innerHTML = `<div class="empty-state"><div class="empty-icon">🚴</div><p>No deliveries found</p></div>`;
+        return;
+    }
+    el.innerHTML = `
+    <div class="table-wrap">
+    <table>
+        <thead><tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Pickup</th>
+            <th>Drop</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr></thead>
+        <tbody>
+        ${orders.map(o => `
+            <tr>
+                <td><code style="font-size:12px">#${shortId(o._id)}</code></td>
+                <td>${o.customer ? o.customer.username : '—'}</td>
+                <td style="font-size:12px">${o.pickupAddress}<br><span style="color:var(--text-muted)">${o.pickupPincode}</span></td>
+                <td style="font-size:12px">${o.dropAddress}<br><span style="color:var(--text-muted)">${o.dropPincode}</span></td>
+                <td>${o.orderType}</td>
+                <td>${statusBadge(o.status)}</td>
+                <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-outline btn-sm" onclick="openTimeline('${o._id}')">Timeline</button>
+                    ${!['Delivered','Failed','Rescheduled'].includes(o.status)
+                        ? `<button class="btn btn-primary btn-sm" onclick="openStatusModal('${o._id}')">Update</button>`
+                        : ''}
+                </td>
+            </tr>
+        `).join('')}
+        </tbody>
+    </table>
+    </div>`;
+}
+
+// ── Status Update ────────────────────────────────────────────
+function openStatusModal(orderId) {
+    document.getElementById('statusOrderId').value = orderId;
+    document.getElementById('modalOrderId').textContent = '#' + orderId.slice(-8).toUpperCase();
+    document.getElementById('statusNote').value = '';
+    document.getElementById('statusAlert').classList.remove('show');
+    document.getElementById('statusModal').classList.add('open');
+}
+
+async function submitStatusUpdate() {
+    const orderId = document.getElementById('statusOrderId').value;
+    const status  = document.getElementById('newStatus').value;
+    const note    = document.getElementById('statusNote').value.trim();
+    const alert   = document.getElementById('statusAlert');
+
+    const { ok, data } = await Orders.updateStatus(orderId, { status, note });
+    if (ok) {
+        closeModal('statusModal');
+        loadDashboard();
+    } else {
+        showAlert(alert, data.message || 'Update failed');
+    }
+}
+
+// ── Timeline ─────────────────────────────────────────────────
+async function openTimeline(orderId) {
+    document.getElementById('timelineContent').innerHTML = '<div class="spinner"></div>';
+    document.getElementById('timelineModal').classList.add('open');
+
+    const { ok, data } = await Orders.timeline(orderId);
+    if (!ok) { document.getElementById('timelineContent').innerHTML = `<p style="color:var(--danger)">${data.message}</p>`; return; }
+
+    const order = data.order;
+    const timeline = (order.trackingHistory || []).map(t => `
+        <div class="timeline-item">
+            <div class="timeline-dot ${t.status === 'Delivered' ? 'done' : t.status === 'Failed' ? 'fail' : ''}">${t.status === 'Delivered' ? '✅' : t.status === 'Failed' ? '❌' : '•'}</div>
+            <div class="timeline-body">
+                <strong>${t.status}</strong>
+                ${t.note ? `<div class="timeline-note">${t.note}</div>` : ''}
+                <span>${fmtDate(t.timestamp)}</span>
+            </div>
+        </div>
+    `).join('');
+
+    document.getElementById('timelineContent').innerHTML = `
+        <div style="margin-bottom:14px;">
+            <strong>#${shortId(order._id)}</strong> ${statusBadge(order.status)}
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${order.pickupAddress} → ${order.dropAddress}</div>
+            <div style="font-size:12px;margin-top:4px">Customer: <strong>${order.customer?.username || '—'}</strong> (${order.customer?.email || ''})</div>
+        </div>
+        <div class="timeline">${timeline}</div>`;
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LastMile — Customer Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <h2>Last<span>Mile</span></h2>
+            <p>Customer Portal</p>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li><a href="#" class="active" onclick="showSection('dashboard')"><span class="nav-icon">📊</span> Dashboard</a></li>
+                <li><a href="#" onclick="showSection('placeOrder')"><span class="nav-icon">📦</span> Place Order</a></li>
+                <li><a href="#" onclick="showSection('myOrders')"><span class="nav-icon">📋</span> My Orders</a></li>
+                <li><a href="#" onclick="showSection('trackOrder')"><span class="nav-icon">🔍</span> Track Order</a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-avatar" id="sidebarAvatar">U</div>
+                <div class="sidebar-user-info">
+                    <strong id="sidebarName">User</strong>
+                    <span id="sidebarRole">customer</span>
+                </div>
+            </div>
+            <button class="btn btn-outline btn-full btn-sm" onclick="handleLogout()">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main-content">
+        <header class="topbar">
+            <span class="topbar-title" id="topbarTitle">Dashboard</span>
+            <div class="topbar-actions">
+                <button class="btn btn-primary btn-sm" onclick="showSection('placeOrder')">+ New Order</button>
+            </div>
+        </header>
+
+        <main class="page-content">
+
+            <!-- ── Dashboard ── -->
+            <section id="sec-dashboard">
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-card"><div class="stat-icon blue">📦</div><div class="stat-info"><strong id="st-total">—</strong><span>Total Orders</span></div></div>
+                    <div class="stat-card"><div class="stat-icon yellow">🚚</div><div class="stat-info"><strong id="st-active">—</strong><span>Active</span></div></div>
+                    <div class="stat-card"><div class="stat-icon green">✅</div><div class="stat-info"><strong id="st-delivered">—</strong><span>Delivered</span></div></div>
+                    <div class="stat-card"><div class="stat-icon red">❌</div><div class="stat-info"><strong id="st-failed">—</strong><span>Failed</span></div></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2>Recent Orders</h2></div>
+                    <div class="table-wrap" id="recentOrdersTable"><div class="spinner"></div></div>
+                </div>
+            </section>
+
+            <!-- ── Place Order ── -->
+            <section id="sec-placeOrder" style="display:none">
+                <div class="card" style="max-width:680px">
+                    <div class="card-header"><h2>Place New Order</h2></div>
+                    <div class="alert" id="orderAlert"></div>
+
+                    <form id="orderForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Pickup Address</label>
+                                <input type="text" id="pickupAddress" placeholder="Full pickup address" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Pickup Pincode</label>
+                                <input type="text" id="pickupPincode" placeholder="e.g. 110001" required maxlength="10">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Drop Address</label>
+                                <input type="text" id="dropAddress" placeholder="Full drop address" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Drop Pincode</label>
+                                <input type="text" id="dropPincode" placeholder="e.g. 400001" required maxlength="10">
+                            </div>
+                        </div>
+
+                        <p style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;">Package Dimensions (cm)</p>
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label>Length</label>
+                                <input type="number" id="length" placeholder="cm" min="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Width</label>
+                                <input type="number" id="width" placeholder="cm" min="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Height</label>
+                                <input type="number" id="height" placeholder="cm" min="1" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Actual Weight (kg)</label>
+                                <input type="number" id="actualWeight" placeholder="kg" min="0.1" step="0.1" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Order Type</label>
+                                <select id="orderType">
+                                    <option value="B2C">B2C</option>
+                                    <option value="B2B">B2B</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Payment Type</label>
+                            <select id="paymentType">
+                                <option value="Prepaid">Prepaid</option>
+                                <option value="COD">COD (Cash on Delivery)</option>
+                            </select>
+                        </div>
+
+                        <!-- Price Estimate -->
+                        <div class="estimate-box" id="estimateBox">
+                            <h4>💰 Price Estimate</h4>
+                            <div class="estimate-row"><span>Actual Weight</span><span id="est-actual">—</span></div>
+                            <div class="estimate-row"><span>Volumetric Weight</span><span id="est-vol">—</span></div>
+                            <div class="estimate-row"><span>Chargeable Weight</span><span id="est-chargeable">—</span></div>
+                            <div class="estimate-row"><span>Zone Type</span><span id="est-zone">—</span></div>
+                            <div class="estimate-row"><span>Base Rate</span><span id="est-base">—</span></div>
+                            <div class="estimate-row"><span>COD Surcharge</span><span id="est-cod">—</span></div>
+                            <div class="estimate-row total"><span>Total Charge</span><span id="est-total">—</span></div>
+                        </div>
+
+                        <div style="display:flex;gap:10px;margin-top:20px;">
+                            <button type="button" class="btn btn-outline" id="estimateBtn" onclick="getEstimate()">Get Price Estimate</button>
+                            <button type="submit" class="btn btn-primary" id="placeBtn">Place Order</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ── My Orders ── -->
+            <section id="sec-myOrders" style="display:none">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>My Orders</h2>
+                        <button class="btn btn-outline btn-sm" onclick="loadMyOrders()">↻ Refresh</button>
+                    </div>
+                    <div id="myOrdersTable"><div class="spinner"></div></div>
+                </div>
+            </section>
+
+            <!-- ── Track Order ── -->
+            <section id="sec-trackOrder" style="display:none">
+                <div class="card" style="max-width:640px">
+                    <div class="card-header"><h2>Track Order</h2></div>
+                    <div style="display:flex;gap:10px;margin-bottom:20px;">
+                        <input type="text" id="trackInput" placeholder="Enter Order ID (last 8 chars or full ID)" style="flex:1;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius);font-size:14px;outline:none;">
+                        <button class="btn btn-primary" onclick="trackOrder()">Track</button>
+                    </div>
+                    <div id="trackResult"></div>
+                </div>
+
+                <!-- Reschedule Modal -->
+                <div class="modal-backdrop" id="rescheduleModal">
+                    <div class="modal">
+                        <button class="modal-close" onclick="closeModal('rescheduleModal')">×</button>
+                        <div class="modal-title">Reschedule Delivery</div>
+                        <div class="alert" id="rescheduleAlert"></div>
+                        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Your delivery failed. Pick a new date and we'll reassign an agent.</p>
+                        <div class="form-group">
+                            <label>New Delivery Date</label>
+                            <input type="date" id="rescheduleDate">
+                        </div>
+                        <button class="btn btn-primary btn-full" onclick="submitReschedule()">Confirm Reschedule</button>
+                        <input type="hidden" id="rescheduleOrderId">
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+let currentUser = null;
+
+(async () => {
+    currentUser = await requireAuth(['customer']);
+    if (!currentUser) return;
+    populateSidebar(currentUser);
+    loadDashboard();
+})();
+
+// ── Navigation ───────────────────────────────────────────────
+const sections = ['dashboard', 'placeOrder', 'myOrders', 'trackOrder'];
+function showSection(name) {
+    sections.forEach(s => {
+        document.getElementById('sec-' + s).style.display = s === name ? '' : 'none';
+    });
+    const titles = { dashboard: 'Dashboard', placeOrder: 'Place New Order', myOrders: 'My Orders', trackOrder: 'Track Order' };
+    document.getElementById('topbarTitle').textContent = titles[name] || name;
+    document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+    if (name === 'myOrders') loadMyOrders();
+}
+
+// ── Dashboard ────────────────────────────────────────────────
+async function loadDashboard() {
+    const { ok, data } = await Orders.myOrders();
+    if (!ok) return;
+    const orders = data.orders || [];
+
+    document.getElementById('st-total').textContent     = orders.length;
+    document.getElementById('st-active').textContent    = orders.filter(o => !['Delivered','Failed'].includes(o.status)).length;
+    document.getElementById('st-delivered').textContent = orders.filter(o => o.status === 'Delivered').length;
+    document.getElementById('st-failed').textContent    = orders.filter(o => o.status === 'Failed').length;
+
+    renderOrdersTable(orders.slice(0, 5), 'recentOrdersTable', true);
+}
+
+// ── My Orders ────────────────────────────────────────────────
+async function loadMyOrders() {
+    document.getElementById('myOrdersTable').innerHTML = '<div class="spinner"></div>';
+    const { ok, data } = await Orders.myOrders();
+    if (!ok) { document.getElementById('myOrdersTable').innerHTML = '<p style="color:var(--danger);padding:16px">Failed to load orders</p>'; return; }
+    renderOrdersTable(data.orders || [], 'myOrdersTable', false);
+}
+
+function renderOrdersTable(orders, targetId, compact) {
+    const el = document.getElementById(targetId);
+    if (!orders.length) {
+        el.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><p>No orders found</p></div>`;
+        return;
+    }
+    el.innerHTML = `
+    <div class="table-wrap">
+    <table>
+        <thead><tr>
+            <th>Order ID</th>
+            <th>Route</th>
+            <th>Type</th>
+            <th>Charge</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>Action</th>
+        </tr></thead>
+        <tbody>
+        ${orders.map(o => `
+            <tr>
+                <td><code style="font-size:12px">#${shortId(o._id)}</code></td>
+                <td style="font-size:12px">${o.pickupPincode} → ${o.dropPincode}</td>
+                <td>${o.orderType} / ${o.paymentType}</td>
+                <td>₹${o.totalCharge}</td>
+                <td>${statusBadge(o.status)}</td>
+                <td style="font-size:12px">${fmtDate(o.createdAt)}</td>
+                <td>
+                    <button class="btn btn-outline btn-sm" onclick="viewTimeline('${o._id}')">Timeline</button>
+                    ${o.status === 'Failed' ? `<button class="btn btn-sm btn-primary" style="margin-left:4px" onclick="openReschedule('${o._id}')">Reschedule</button>` : ''}
+                </td>
+            </tr>
+        `).join('')}
+        </tbody>
+    </table>
+    </div>`;
+}
+
+// ── Price Estimate ───────────────────────────────────────────
+async function getEstimate() {
+    const btn = document.getElementById('estimateBtn');
+    btn.disabled = true; btn.textContent = 'Calculating…';
+    const alert = document.getElementById('orderAlert');
+    alert.classList.remove('show');
+
+    const body = getOrderFormData();
+    if (!body) { btn.disabled = false; btn.textContent = 'Get Price Estimate'; return; }
+
+    const { ok, data } = await Orders.estimate(body);
+    btn.disabled = false; btn.textContent = 'Get Price Estimate';
+
+    if (!ok) { showAlert(alert, data.message); return; }
+
+    const e = data.estimate;
+    document.getElementById('est-actual').textContent      = e.actualWeight + ' kg';
+    document.getElementById('est-vol').textContent         = e.volumetricWeight + ' kg';
+    document.getElementById('est-chargeable').textContent  = e.chargeableWeight + ' kg';
+    document.getElementById('est-zone').textContent        = e.isIntraZone ? 'Intra-Zone' : 'Inter-Zone';
+    document.getElementById('est-base').textContent        = '₹' + e.baseRate;
+    document.getElementById('est-cod').textContent         = e.codSurcharge ? '₹' + e.codSurcharge : '—';
+    document.getElementById('est-total').textContent       = '₹' + e.totalCharge;
+    document.getElementById('estimateBox').classList.add('show');
+}
+
+function getOrderFormData() {
+    return {
+        pickupAddress:  document.getElementById('pickupAddress').value.trim(),
+        pickupPincode:  document.getElementById('pickupPincode').value.trim(),
+        dropAddress:    document.getElementById('dropAddress').value.trim(),
+        dropPincode:    document.getElementById('dropPincode').value.trim(),
+        length:         parseFloat(document.getElementById('length').value),
+        width:          parseFloat(document.getElementById('width').value),
+        height:         parseFloat(document.getElementById('height').value),
+        actualWeight:   parseFloat(document.getElementById('actualWeight').value),
+        orderType:      document.getElementById('orderType').value,
+        paymentType:    document.getElementById('paymentType').value
+    };
+}
+
+// ── Place Order ──────────────────────────────────────────────
+document.getElementById('orderForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('placeBtn');
+    const alert = document.getElementById('orderAlert');
+    btn.disabled = true; btn.textContent = 'Placing order…';
+
+    const body = getOrderFormData();
+    const { ok, data } = await Orders.create(body);
+    btn.disabled = false; btn.textContent = 'Place Order';
+
+    if (ok) {
+        showAlert(alert, `Order placed! ID: #${shortId(data.order._id)}. Confirmation email sent.`, 'success');
+        document.getElementById('orderForm').reset();
+        document.getElementById('estimateBox').classList.remove('show');
+    } else {
+        showAlert(alert, data.message || 'Failed to place order');
+    }
+});
+
+// ── Track Order ──────────────────────────────────────────────
+async function trackOrder() {
+    const val = document.getElementById('trackInput').value.trim();
+    if (!val) return;
+    const result = document.getElementById('trackResult');
+    result.innerHTML = '<div class="spinner"></div>';
+
+    // Try to find the order ID from my orders list by short ID
+    const { ok: listOk, data: listData } = await Orders.myOrders();
+    if (!listOk) { result.innerHTML = '<p style="color:var(--danger)">Failed to fetch orders</p>'; return; }
+
+    const order = listData.orders.find(o => 
+        o._id === val || o._id.toString().slice(-8).toUpperCase() === val.toUpperCase()
+    );
+
+    if (!order) { result.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><p>Order not found. Make sure the ID belongs to your account.</p></div>'; return; }
+
+    const { ok, data } = await Orders.timeline(order._id);
+    if (!ok) { result.innerHTML = `<p style="color:var(--danger)">${data.message}</p>`; return; }
+
+    renderTimeline(data.order, result);
+}
+
+async function viewTimeline(orderId) {
+    showSection('trackOrder');
+    const result = document.getElementById('trackResult');
+    result.innerHTML = '<div class="spinner"></div>';
+    const { ok, data } = await Orders.timeline(orderId);
+    if (!ok) { result.innerHTML = `<p style="color:var(--danger)">${data.message}</p>`; return; }
+    renderTimeline(data.order, result);
+}
+
+function renderTimeline(order, el) {
+    const statusIcon = (s) => (['Delivered'].includes(s) ? '✅' : s === 'Failed' ? '❌' : '•');
+    const timeline = (order.trackingHistory || []).map(t => `
+        <div class="timeline-item">
+            <div class="timeline-dot ${t.status === 'Delivered' ? 'done' : t.status === 'Failed' ? 'fail' : ''}">${statusIcon(t.status)}</div>
+            <div class="timeline-body">
+                <strong>${t.status}</strong>
+                ${t.note ? `<div class="timeline-note">${t.note}</div>` : ''}
+                <span>${fmtDate(t.timestamp)}</span>
+            </div>
+        </div>
+    `).join('');
+
+    el.innerHTML = `
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+            <div>
+                <strong style="font-size:15px">Order #${shortId(order._id)}</strong>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${order.pickupAddress} → ${order.dropAddress}</div>
+            </div>
+            <div>${statusBadge(order.status)}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px;padding:14px;background:var(--bg);border-radius:var(--radius);">
+            <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px">Type</div><div style="font-weight:600">${order.orderType} / ${order.paymentType}</div></div>
+            <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px">Weight</div><div style="font-weight:600">${order.chargeableWeight} kg</div></div>
+            <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px">Charge</div><div style="font-weight:600">₹${order.totalCharge}</div></div>
+            <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px">Agent</div><div style="font-weight:600">${order.agent ? order.agent.username : 'Not assigned'}</div></div>
+        </div>
+        <h4 style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;">Tracking History</h4>
+        <div class="timeline">${timeline || '<p style="color:var(--text-muted)">No history yet.</p>'}</div>
+        ${order.status === 'Failed' ? `<button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="openReschedule('${order._id}')">Request Reschedule</button>` : ''}
+    </div>`;
+}
+
+// ── Reschedule ───────────────────────────────────────────────
+let rescheduleTarget = null;
+function openReschedule(orderId) {
+    rescheduleTarget = orderId;
+    document.getElementById('rescheduleOrderId').value = orderId;
+    // Set min date to tomorrow
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+    document.getElementById('rescheduleDate').min = tomorrow.toISOString().split('T')[0];
+    document.getElementById('rescheduleModal').classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function submitReschedule() {
+    const date = document.getElementById('rescheduleDate').value;
+    const alert = document.getElementById('rescheduleAlert');
+    if (!date) { showAlert(alert, 'Please select a date'); return; }
+
+    const { ok, data } = await Orders.reschedule(rescheduleTarget, { rescheduledDate: date });
+    if (ok) {
+        closeModal('rescheduleModal');
+        showAlert(document.getElementById('orderAlert'), 'Delivery rescheduled! A new agent will be assigned.', 'success');
+        showSection('myOrders');
+    } else {
+        showAlert(alert, data.message);
+    }
+}
+</script>
+</body>
+</html>

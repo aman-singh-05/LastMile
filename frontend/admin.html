@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LastMile — Admin Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <h2>Last<span>Mile</span></h2>
+            <p>Admin Panel</p>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li><a href="#" class="active" onclick="showSection('dashboard')"><span class="nav-icon">📊</span> Dashboard</a></li>
+                <li><a href="#" onclick="showSection('orders')"><span class="nav-icon">📋</span> All Orders</a></li>
+                <li><a href="#" onclick="showSection('zones')"><span class="nav-icon">🗺️</span> Zones</a></li>
+                <li><a href="#" onclick="showSection('ratecards')"><span class="nav-icon">💰</span> Rate Cards</a></li>
+                <li><a href="#" onclick="showSection('agents')"><span class="nav-icon">🚴</span> Agents</a></li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-avatar" id="sidebarAvatar">A</div>
+                <div class="sidebar-user-info">
+                    <strong id="sidebarName">Admin</strong>
+                    <span id="sidebarRole">admin</span>
+                </div>
+            </div>
+            <button class="btn btn-outline btn-full btn-sm" onclick="handleLogout()">Sign Out</button>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="topbar">
+            <span class="topbar-title" id="topbarTitle">Dashboard</span>
+            <div class="topbar-actions" id="topbarActions"></div>
+        </header>
+        <main class="page-content">
+
+            <!-- Dashboard -->
+            <section id="sec-dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-icon blue">📦</div><div class="stat-info"><strong id="st-total">—</strong><span>Total Orders</span></div></div>
+                    <div class="stat-card"><div class="stat-icon yellow">🚚</div><div class="stat-info"><strong id="st-active">—</strong><span>Active</span></div></div>
+                    <div class="stat-card"><div class="stat-icon green">✅</div><div class="stat-info"><strong id="st-delivered">—</strong><span>Delivered</span></div></div>
+                    <div class="stat-card"><div class="stat-icon red">❌</div><div class="stat-info"><strong id="st-failed">—</strong><span>Failed</span></div></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2>Recent Orders</h2><button class="btn btn-outline btn-sm" onclick="showSection('orders')">View All</button></div>
+                    <div id="dashOrdersTable"><div class="spinner"></div></div>
+                </div>
+            </section>
+
+            <!-- All Orders -->
+            <section id="sec-orders" style="display:none">
+                <div class="card">
+                    <div class="card-header"><h2>All Orders</h2><button class="btn btn-outline btn-sm" onclick="loadOrders()">↻ Refresh</button></div>
+                    <div class="filters-bar">
+                        <select id="filterStatus" onchange="loadOrders()">
+                            <option value="">All Statuses</option>
+                            <option>Placed</option><option>Assigned</option><option>Picked Up</option>
+                            <option>In Transit</option><option>Out for Delivery</option>
+                            <option>Delivered</option><option>Failed</option><option>Rescheduled</option>
+                        </select>
+                        <select id="filterZone" onchange="loadOrders()"><option value="">All Zones</option></select>
+                        <select id="filterAgent" onchange="loadOrders()"><option value="">All Agents</option></select>
+                        <button class="btn btn-outline btn-sm" onclick="clearFilters()">Clear</button>
+                    </div>
+                    <div id="allOrdersTable"><div class="spinner"></div></div>
+                    <div id="pagination" style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;align-items:center;"></div>
+                </div>
+            </section>
+
+            <!-- Zones -->
+            <section id="sec-zones" style="display:none">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
+                    <div class="card">
+                        <div class="card-header"><h2>Create Zone</h2></div>
+                        <div class="alert" id="zoneAlert"></div>
+                        <form id="zoneForm">
+                            <div class="form-group"><label>Zone Name</label><input type="text" id="zoneName" placeholder="e.g. North Delhi" required></div>
+                            <div class="form-group"><label>Pincodes (comma separated)</label><input type="text" id="zonePincodes" placeholder="110001, 110002, 110003" required></div>
+                            <button type="submit" class="btn btn-primary btn-full">Create Zone</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h2>All Zones</h2><button class="btn btn-outline btn-sm" onclick="loadZones()">↻ Refresh</button></div>
+                        <div id="zonesTable"><div class="spinner"></div></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Rate Cards -->
+            <section id="sec-ratecards" style="display:none">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
+                    <div class="card">
+                        <div class="card-header"><h2>Create Rate Card</h2></div>
+                        <div class="alert" id="rateAlert"></div>
+                        <form id="rateForm">
+                            <div class="form-row">
+                                <div class="form-group"><label>Order Type</label>
+                                    <select id="rcOrderType"><option value="B2C">B2C</option><option value="B2B">B2B</option></select></div>
+                                <div class="form-group"><label>Zone Scope</label>
+                                    <select id="rcIsIntraZone"><option value="true">Intra-Zone</option><option value="false">Inter-Zone</option></select></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Base Weight (kg)</label><input type="number" id="rcBaseWeight" value="1" min="0.1" step="0.1" required></div>
+                                <div class="form-group"><label>Base Rate (₹)</label><input type="number" id="rcBaseRate" placeholder="e.g. 50" required></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Per kg Surcharge (₹)</label><input type="number" id="rcPerKg" placeholder="e.g. 10" required></div>
+                                <div class="form-group"><label>COD Surcharge (₹)</label><input type="number" id="rcCod" placeholder="e.g. 20" value="0"></div>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-full">Create Rate Card</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h2>All Rate Cards</h2><button class="btn btn-outline btn-sm" onclick="loadRateCards()">↻ Refresh</button></div>
+                        <div id="rateCardsTable"><div class="spinner"></div></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Agents -->
+            <section id="sec-agents" style="display:none">
+                <div class="card">
+                    <div class="card-header"><h2>Delivery Agents</h2><button class="btn btn-outline btn-sm" onclick="loadAgents()">↻ Refresh</button></div>
+                    <div id="agentsTable"><div class="spinner"></div></div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<!-- Assign Agent Modal -->
+<div class="modal-backdrop" id="assignModal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModal('assignModal')">×</button>
+        <div class="modal-title">Assign Delivery Agent</div>
+        <div class="alert" id="assignAlert"></div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Order: <strong id="assignOrderId"></strong></p>
+        <div class="form-group">
+            <label>Assignment Mode</label>
+            <select id="assignMode" onchange="toggleAssignMode()">
+                <option value="auto">Auto-Assign (by pickup zone)</option>
+                <option value="manual">Manual — Pick Agent</option>
+            </select>
+        </div>
+        <div id="manualAgentRow" style="display:none">
+            <div class="form-group"><label>Select Agent</label><select id="agentSelect"><option value="">Loading…</option></select></div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="submitAssign()">Assign Agent</button>
+        <input type="hidden" id="assignTargetOrderId">
+    </div>
+</div>
+
+<!-- Status Override Modal -->
+<div class="modal-backdrop" id="overrideModal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModal('overrideModal')">×</button>
+        <div class="modal-title">Override Order Status</div>
+        <div class="alert" id="overrideAlert"></div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Order: <strong id="overrideOrderLabel"></strong></p>
+        <div class="form-group"><label>New Status</label>
+            <select id="overrideStatus">
+                <option>Placed</option><option>Assigned</option><option>Picked Up</option>
+                <option>In Transit</option><option>Out for Delivery</option>
+                <option>Delivered</option><option>Failed</option><option>Rescheduled</option>
+            </select>
+        </div>
+        <div class="form-group"><label>Note (optional)</label><input type="text" id="overrideNote" placeholder="Reason for override"></div>
+        <button class="btn btn-primary btn-full" onclick="submitOverride()">Apply Override</button>
+        <input type="hidden" id="overrideOrderId">
+    </div>
+</div>
+
+<!-- Timeline Modal -->
+<div class="modal-backdrop" id="timelineModal">
+    <div class="modal" style="max-width:580px">
+        <button class="modal-close" onclick="closeModal('timelineModal')">×</button>
+        <div class="modal-title">Order Timeline</div>
+        <div id="timelineContent"></div>
+    </div>
+</div>
+
+<!-- Assign Zone to Agent Modal -->
+<div class="modal-backdrop" id="assignZoneModal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModal('assignZoneModal')">×</button>
+        <div class="modal-title">Assign Zone to Agent</div>
+        <div class="alert" id="assignZoneAlert"></div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Agent: <strong id="assignZoneAgentName"></strong></p>
+        <div class="form-group"><label>Select Zone</label><select id="zoneSelectForAgent"><option value="">Loading…</option></select></div>
+        <button class="btn btn-primary btn-full" onclick="submitAssignZone()">Assign Zone</button>
+        <input type="hidden" id="assignZoneAgentId">
+    </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+let currentUser = null;
+let allAgentsList = [];
+let allZonesList  = [];
+let currentPage   = 1;
+
+(async () => {
+    currentUser = await requireAuth(['admin']);
+    if (!currentUser) return;
+    populateSidebar(currentUser);
+    loadDashboard();
+})();
+
+// ── Navigation ───────────────────────────────────────────────
+const sections = ['dashboard','orders','zones','ratecards','agents'];
+function showSection(name) {
+    sections.forEach(s => document.getElementById('sec-' + s).style.display = s === name ? '' : 'none');
+    const titles = { dashboard:'Dashboard', orders:'All Orders', zones:'Zone Management', ratecards:'Rate Cards', agents:'Delivery Agents' };
+    document.getElementById('topbarTitle').textContent = titles[name];
+    document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+    const loaders = { orders: loadOrders, zones: () => { loadZones(); }, ratecards: loadRateCards, agents: loadAgents };
+    if (loaders[name]) loaders[name]();
+}
+
+// ── Dashboard ────────────────────────────────────────────────
+async function loadDashboard() {
+    const { ok, data } = await Orders.allOrders({ limit: 5 });
+    if (!ok) return;
+    const orders = data.orders || [];
+    const { data: allData } = await Orders.allOrders({ limit: 1000 });
+    const all = allData.orders || [];
+
+    document.getElementById('st-total').textContent     = allData.total || 0;
+    document.getElementById('st-active').textContent    = all.filter(o => !['Delivered','Failed'].includes(o.status)).length;
+    document.getElementById('st-delivered').textContent = all.filter(o => o.status === 'Delivered').length;
+    document.getElementById('st-failed').textContent    = all.filter(o => o.status === 'Failed').length;
+    renderAdminOrdersTable(orders, 'dashOrdersTable', true);
+}
+
+// ── Orders ───────────────────────────────────────────────────
+async function loadOrders(page = currentPage) {
+    currentPage = page;
+    document.getElementById('allOrdersTable').innerHTML = '<div class="spinner"></div>';
+    const params = { page, limit: 15 };
+    const status = document.getElementById('filterStatus')?.value;
+    const zone   = document.getElementById('filterZone')?.value;
+    const agent  = document.getElementById('filterAgent')?.value;
+    if (status) params.status = status;
+    if (zone)   params.zoneId = zone;
+    if (agent)  params.agentId = agent;
+
+    const { ok, data } = await Orders.allOrders(params);
+    if (!ok) { document.getElementById('allOrdersTable').innerHTML = '<p style="color:var(--danger);padding:16px">Failed to load orders</p>'; return; }
+    renderAdminOrdersTable(data.orders || [], 'allOrdersTable', false);
+    renderPagination(data.page, data.pages);
+}
+
+function clearFilters() {
+    document.getElementById('filterStatus').value = '';
+    document.getElementById('filterZone').value = '';
+    document.getElementById('filterAgent').value = '';
+    loadOrders(1);
+}
+
+function renderPagination(page, pages) {
+    const el = document.getElementById('pagination');
+    if (!el || pages <= 1) { if (el) el.innerHTML = ''; return; }
+    let html = '';
+    if (page > 1) html += `<button class="btn btn-outline btn-sm" onclick="loadOrders(${page-1})">‹ Prev</button>`;
+    html += `<span style="font-size:13px;color:var(--text-muted)">Page ${page} of ${pages}</span>`;
+    if (page < pages) html += `<button class="btn btn-outline btn-sm" onclick="loadOrders(${page+1})">Next ›</button>`;
+    el.innerHTML = html;
+}
+
+function renderAdminOrdersTable(orders, targetId, compact) {
+    const el = document.getElementById(targetId);
+    if (!orders.length) { el.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><p>No orders found</p></div>`; return; }
+    el.innerHTML = `
+    <div class="table-wrap"><table>
+        <thead><tr>
+            <th>ID</th><th>Customer</th><th>Route</th><th>Type</th><th>Charge</th>
+            <th>Agent</th><th>Status</th><th>Date</th><th>Actions</th>
+        </tr></thead>
+        <tbody>${orders.map(o => `
+            <tr>
+                <td><code style="font-size:11px">#${shortId(o._id)}</code></td>
+                <td>${o.customer?.username || '—'}</td>
+                <td style="font-size:12px">${o.pickupPincode}→${o.dropPincode}</td>
+                <td>${o.orderType}/${o.paymentType}</td>
+                <td>₹${o.totalCharge}</td>
+                <td>${o.agent?.username || '<span style="color:var(--text-muted)">Unassigned</span>'}</td>
+                <td>${statusBadge(o.status)}</td>
+                <td style="font-size:11px">${fmtDate(o.createdAt)}</td>
+                <td style="display:flex;gap:4px;flex-wrap:wrap;">
+                    <button class="btn btn-outline btn-sm" onclick="openTimeline('${o._id}')">Timeline</button>
+                    ${!o.agent ? `<button class="btn btn-sm btn-dark" onclick="openAssignModal('${o._id}')">Assign</button>` : ''}
+                    <button class="btn btn-sm btn-primary" onclick="openOverrideModal('${o._id}','${o.status}')">Override</button>
+                </td>
+            </tr>`).join('')}
+        </tbody>
+    </table></div>`;
+}
+
+// ── Assign Agent ─────────────────────────────────────────────
+async function openAssignModal(orderId) {
+    document.getElementById('assignTargetOrderId').value = orderId;
+    document.getElementById('assignOrderId').textContent = '#' + orderId.slice(-8).toUpperCase();
+    document.getElementById('assignAlert').classList.remove('show');
+    document.getElementById('assignMode').value = 'auto';
+    document.getElementById('manualAgentRow').style.display = 'none';
+
+    // Load agents into dropdown
+    if (!allAgentsList.length) {
+        const { data } = await Auth.getUsers('agent');
+        allAgentsList = data.users || [];
+    }
+    const sel = document.getElementById('agentSelect');
+    sel.innerHTML = allAgentsList.map(a => `<option value="${a._id}">${a.username} (${a.assignedZone?.zoneName || 'No zone'})</option>`).join('');
+    document.getElementById('assignModal').classList.add('open');
+}
+
+function toggleAssignMode() {
+    const manual = document.getElementById('assignMode').value === 'manual';
+    document.getElementById('manualAgentRow').style.display = manual ? '' : 'none';
+}
+
+async function submitAssign() {
+    const orderId = document.getElementById('assignTargetOrderId').value;
+    const mode    = document.getElementById('assignMode').value;
+    const alert   = document.getElementById('assignAlert');
+    const body    = mode === 'auto' ? { autoAssign: true } : { agentId: document.getElementById('agentSelect').value };
+
+    const { ok, data } = await Orders.assign(orderId, body);
+    if (ok) { closeModal('assignModal'); loadOrders(); }
+    else    showAlert(alert, data.message);
+}
+
+// ── Override Status ──────────────────────────────────────────
+function openOverrideModal(orderId, currentStatus) {
+    document.getElementById('overrideOrderId').value = orderId;
+    document.getElementById('overrideOrderLabel').textContent = '#' + orderId.slice(-8).toUpperCase();
+    document.getElementById('overrideStatus').value = currentStatus;
+    document.getElementById('overrideNote').value = '';
+    document.getElementById('overrideAlert').classList.remove('show');
+    document.getElementById('overrideModal').classList.add('open');
+}
+
+async function submitOverride() {
+    const orderId = document.getElementById('overrideOrderId').value;
+    const status  = document.getElementById('overrideStatus').value;
+    const note    = document.getElementById('overrideNote').value.trim();
+    const alert   = document.getElementById('overrideAlert');
+
+    const { ok, data } = await Orders.updateStatus(orderId, { status, note });
+    if (ok) { closeModal('overrideModal'); loadOrders(); }
+    else    showAlert(alert, data.message);
+}
+
+// ── Timeline ─────────────────────────────────────────────────
+async function openTimeline(orderId) {
+    document.getElementById('timelineContent').innerHTML = '<div class="spinner"></div>';
+    document.getElementById('timelineModal').classList.add('open');
+    const { ok, data } = await Orders.timeline(orderId);
+    if (!ok) { document.getElementById('timelineContent').innerHTML = `<p style="color:var(--danger)">${data.message}</p>`; return; }
+    const order = data.order;
+    const tl = (order.trackingHistory || []).map(t => `
+        <div class="timeline-item">
+            <div class="timeline-dot ${t.status==='Delivered'?'done':t.status==='Failed'?'fail':''}">${t.status==='Delivered'?'✅':t.status==='Failed'?'❌':'•'}</div>
+            <div class="timeline-body">
+                <strong>${t.status}</strong> ${t.actor?.username ? `<span style="font-size:11px;color:var(--text-muted)">by ${t.actor.username}</span>` : ''}
+                ${t.note ? `<div class="timeline-note">${t.note}</div>` : ''}
+                <span>${fmtDate(t.timestamp)}</span>
+            </div>
+        </div>`).join('');
+    document.getElementById('timelineContent').innerHTML = `
+        <div style="margin-bottom:14px">
+            <strong>#${shortId(order._id)}</strong> ${statusBadge(order.status)}
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${order.pickupAddress} → ${order.dropAddress}</div>
+            <div style="font-size:12px;margin-top:4px">Customer: <strong>${order.customer?.username||'—'}</strong> | Agent: <strong>${order.agent?.username||'Unassigned'}</strong></div>
+            ${order.rescheduledDate ? `<div style="font-size:12px;margin-top:4px;color:var(--accent)">Rescheduled for: ${fmtDate(order.rescheduledDate)}</div>` : ''}
+        </div>
+        <div class="timeline">${tl}</div>`;
+}
+
+// ── Zones ────────────────────────────────────────────────────
+async function loadZones() {
+    document.getElementById('zonesTable').innerHTML = '<div class="spinner"></div>';
+    const { ok, data } = await Zones.getAll();
+    if (!ok) { document.getElementById('zonesTable').innerHTML = '<p style="color:var(--danger);padding:16px">Failed to load zones</p>'; return; }
+    allZonesList = data.zones || [];
+    populateZoneFilters();
+
+    if (!allZonesList.length) { document.getElementById('zonesTable').innerHTML = `<div class="empty-state"><div class="empty-icon">🗺️</div><p>No zones yet</p></div>`; return; }
+    document.getElementById('zonesTable').innerHTML = `
+    <div class="table-wrap"><table>
+        <thead><tr><th>Zone Name</th><th>Pincodes</th><th>Created</th></tr></thead>
+        <tbody>${allZonesList.map(z => `
+            <tr>
+                <td><strong>${z.zoneName}</strong></td>
+                <td style="font-size:12px">${z.pincodes.slice(0,6).join(', ')}${z.pincodes.length>6?` <span style="color:var(--text-muted)">+${z.pincodes.length-6} more</span>`:''}</td>
+                <td style="font-size:12px">${fmtDate(z.createdAt)}</td>
+            </tr>`).join('')}
+        </tbody>
+    </table></div>`;
+}
+
+document.getElementById('zoneForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alert = document.getElementById('zoneAlert');
+    const pincodes = document.getElementById('zonePincodes').value.split(',').map(p => p.trim()).filter(Boolean);
+    const { ok, data } = await Zones.create({ zoneName: document.getElementById('zoneName').value.trim(), pincodes });
+    if (ok) { showAlert(alert, 'Zone created successfully!', 'success'); document.getElementById('zoneForm').reset(); loadZones(); }
+    else    showAlert(alert, data.message);
+});
+
+function populateZoneFilters() {
+    const sel = document.getElementById('filterZone');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">All Zones</option>' + allZonesList.map(z => `<option value="${z._id}">${z.zoneName}</option>`).join('');
+    const agentZoneSel = document.getElementById('zoneSelectForAgent');
+    if (agentZoneSel) agentZoneSel.innerHTML = allZonesList.map(z => `<option value="${z._id}">${z.zoneName}</option>`).join('');
+}
+
+// ── Rate Cards ───────────────────────────────────────────────
+async function loadRateCards() {
+    document.getElementById('rateCardsTable').innerHTML = '<div class="spinner"></div>';
+    const { ok, data } = await RateCards.getAll();
+    if (!ok) { document.getElementById('rateCardsTable').innerHTML = '<p style="color:var(--danger);padding:16px">Failed to load</p>'; return; }
+    const cards = data.rateCards || [];
+    if (!cards.length) { document.getElementById('rateCardsTable').innerHTML = `<div class="empty-state"><div class="empty-icon">💰</div><p>No rate cards yet</p></div>`; return; }
+    document.getElementById('rateCardsTable').innerHTML = `
+    <div class="table-wrap"><table>
+        <thead><tr><th>Type</th><th>Zone</th><th>Base Wt</th><th>Base Rate</th><th>Per kg</th><th>COD</th></tr></thead>
+        <tbody>${cards.map(c => `
+            <tr>
+                <td><strong>${c.orderType}</strong></td>
+                <td>${c.isIntraZone ? 'Intra-Zone' : 'Inter-Zone'}</td>
+                <td>${c.baseWeightKG} kg</td>
+                <td>₹${c.baseRate}</td>
+                <td>₹${c.perKgSurcharge}</td>
+                <td>₹${c.codSurcharge}</td>
+            </tr>`).join('')}
+        </tbody>
+    </table></div>`;
+}
+
+document.getElementById('rateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alert = document.getElementById('rateAlert');
+    const { ok, data } = await RateCards.create({
+        orderType:     document.getElementById('rcOrderType').value,
+        isIntraZone:   document.getElementById('rcIsIntraZone').value === 'true',
+        baseWeightKG:  parseFloat(document.getElementById('rcBaseWeight').value),
+        baseRate:      parseFloat(document.getElementById('rcBaseRate').value),
+        perKgSurcharge:parseFloat(document.getElementById('rcPerKg').value),
+        codSurcharge:  parseFloat(document.getElementById('rcCod').value) || 0
+    });
+    if (ok) { showAlert(alert, 'Rate card created!', 'success'); document.getElementById('rateForm').reset(); loadRateCards(); }
+    else    showAlert(alert, data.message);
+});
+
+// ── Agents ───────────────────────────────────────────────────
+async function loadAgents() {
+    document.getElementById('agentsTable').innerHTML = '<div class="spinner"></div>';
+    const { ok, data } = await Auth.getUsers('agent');
+    if (!ok) { document.getElementById('agentsTable').innerHTML = '<p style="color:var(--danger);padding:16px">Failed to load agents</p>'; return; }
+    const agents = data.users || [];
+    allAgentsList = agents;
+
+    // Populate agent filter dropdown
+    const agentSel = document.getElementById('filterAgent');
+    if (agentSel) agentSel.innerHTML = '<option value="">All Agents</option>' + agents.map(a => `<option value="${a._id}">${a.username}</option>`).join('');
+
+    if (!agents.length) { document.getElementById('agentsTable').innerHTML = `<div class="empty-state"><div class="empty-icon">🚴</div><p>No agents yet</p></div>`; return; }
+    document.getElementById('agentsTable').innerHTML = `
+    <div class="table-wrap"><table>
+        <thead><tr><th>Username</th><th>Email</th><th>Assigned Zone</th><th>Joined</th><th>Action</th></tr></thead>
+        <tbody>${agents.map(a => `
+            <tr>
+                <td><strong>${a.username}</strong></td>
+                <td>${a.email}</td>
+                <td>${a.assignedZone ? `<span class="badge badge-assigned">${a.assignedZone.zoneName}</span>` : '<span style="color:var(--text-muted)">None</span>'}</td>
+                <td style="font-size:12px">${fmtDate(a.createdAt)}</td>
+                <td><button class="btn btn-outline btn-sm" onclick="openAssignZoneModal('${a._id}','${a.username}')">Assign Zone</button></td>
+            </tr>`).join('')}
+        </tbody>
+    </table></div>`;
+}
+
+async function openAssignZoneModal(agentId, agentName) {
+    document.getElementById('assignZoneAgentId').value = agentId;
+    document.getElementById('assignZoneAgentName').textContent = agentName;
+    document.getElementById('assignZoneAlert').classList.remove('show');
+    if (!allZonesList.length) {
+        const { data } = await Zones.getAll();
+        allZonesList = data.zones || [];
+    }
+    document.getElementById('zoneSelectForAgent').innerHTML = allZonesList.map(z => `<option value="${z._id}">${z.zoneName}</option>`).join('');
+    document.getElementById('assignZoneModal').classList.add('open');
+}
+
+async function submitAssignZone() {
+    const agentId = document.getElementById('assignZoneAgentId').value;
+    const zoneId  = document.getElementById('zoneSelectForAgent').value;
+    const alert   = document.getElementById('assignZoneAlert');
+    const { ok, data } = await Auth.assignZone({ agentId, zoneId });
+    if (ok) { closeModal('assignZoneModal'); loadAgents(); }
+    else    showAlert(alert, data.message);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+</script>
+</body>
+</html>
